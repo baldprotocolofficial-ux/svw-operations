@@ -1,6 +1,6 @@
-# Sri Vinayaka Operations Portal – Demo
+# Wood & Furniture Operations Portal – Demo
 
-Clickable demo of the Sri Vinayaka Wood Industries operations portal
+Clickable demo of the Wood & Furniture operations portal
 (leads, quotations, orders, workshop jobs, stock, billing and payroll).
 
 - Works on PC and mobile, no login needed.
