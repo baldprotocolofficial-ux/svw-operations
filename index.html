@@ -186,6 +186,7 @@ td.wrap{white-space:normal;min-width:220px}
 .kpi .l{font-size:13px;color:var(--ink2);font-weight:500}
 .kpi .v{font-size:23px;font-weight:800;margin:6px 0 4px;letter-spacing:-.3px}
 .kpi .s{font-size:12px;color:var(--muted);display:flex;gap:6px;align-items:center}
+.kpi.leadbox.on{box-shadow:inset 0 0 0 2px var(--kc)}
 .up{color:var(--green);font-weight:700}
 .target .tr{height:30px;background:var(--line2);border-radius:6px;overflow:hidden;margin-top:12px;position:relative}
 .target .tr i{position:absolute;inset:0 auto 0 0;background:var(--green-m);border-right:3px solid var(--ink)}
@@ -863,7 +864,7 @@ PAGES.home=()=>{
       <div class="small muted">${itemsTotal} products being made</div>
       <div class="stagebar">${Object.entries(stageCount).map(([k,v])=>`<i title="${k}: ${v}" style="width:${v/itemsTotal*100}%;background:${stageColor(k)}"></i>`).join('')}</div>
       <div class="legend">${Object.entries(stageCount).map(([k,v])=>`<div><i style="background:${stageColor(k)}"></i>${k}<b>${v}</b></div>`).join('')}</div></div></div>
-    <div class="card"><div class="card-h"><h3>Needs attention</h3></div><div class="card-b">
+    <div class="card"><div class="card-h"><h3>Needs attention</h3>${late.length+Math.min(3,lowStock().length)?`<span class="sub">${late.length?late.length+' late':''}${late.length&&lowStock().length?' · ':''}${lowStock().length?Math.min(3,lowStock().length)+' low stock':''}</span>`:''}</div><div class="card-b" style="max-height:180px;overflow:auto">
       ${late.map(j=>`<div class="help bad" style="margin-bottom:8px;cursor:pointer" onclick="nav('job/${j.id}')">${ic('alarm-clock')}<div><b>${j.id}</b> is late by ${-jobDue(j)} days<br><span class="small">${esc(order(j.order).cust)} · ${order(j.order).id}</span></div></div>`).join('')}
       ${lowStock().slice(0,3).map(m=>`<div class="help warn" style="margin-bottom:8px">${ic('package')}<div>Low stock: <b>${esc(m.name)}</b> – ${m.stock} ${m.unit} left</div></div>`).join('')}
       ${!late.length&&!lowStock().length?`<div class="help good">${ic('check-circle-2')}Everything looks fine today.</div>`:''}</div></div>
@@ -874,11 +875,13 @@ PAGES.home=()=>{
 
 /* ---------- LEADS ---------- */
 PAGES.leads=()=>modHead('leads','Write down every enquiry here – just name, mobile and what they want. Then turn it into a quotation with one click.',`<button class="btn pri" onclick="newLead()">${ic('plus')}New Lead</button>`)+`
-  <div class="grid g4 mb">${[['All leads',S.leads.length,'#64748B'],['Open – call them',S.leads.filter(l=>l.status==='Open').length,'#3B82F6'],['Quotation sent',S.leads.filter(l=>l.status==='Quoted').length,'#F59E0B'],['Became customers',S.leads.filter(l=>l.status==='Converted').length,'#16A34A']].map(x=>`<div class="card kpi" style="cursor:default"><div class="l">${x[0]}</div><div class="v" style="color:${x[2]}">${x[1]}</div></div>`).join('')}</div>
+  <div class="grid g4 mb">${[['All leads',S.leads.length,'#64748B',''],['Open – call them',S.leads.filter(l=>l.status==='Open').length,'#3B82F6','Open'],['Quotation sent',S.leads.filter(l=>l.status==='Quoted').length,'#F59E0B','Quoted'],['Became customers',S.leads.filter(l=>l.status==='Converted').length,'#16A34A','Converted']].map(x=>`<div class="card kpi leadbox${(UI.leadSt||'')===x[3]?' on':''}" data-st="${x[3]}" style="--kc:${x[2]}" title="Show ${x[0].toLowerCase()}" onclick="UI.leadSt='${x[3]}';rerender()"><div class="l">${x[0]}</div><div class="v" style="color:${x[2]}">${x[1]}</div></div>`).join('')}</div>
   <div class="card"><div class="bar">${fsearch('leadQ','Search name, mobile or place…','leadRows')}${fsel('leadSt','All statuses',['Open','Contacted','Quoted','Converted','Lost'],'leadRows')}${fsel('leadSrc','All sources',SOURCES,'leadRows')}</div>
   <div class="tw"><table><thead><tr><th>Customer</th><th>Lead no.</th><th>Place</th><th>Requirement</th><th>Source</th><th>Status</th><th>Date</th><th></th></tr></thead><tbody id="leadRows">${leadRows()}</tbody></table></div>
-  <div class="tfoot">Showing ${S.leads.length} lead(s)<span>Tip: tap a row to edit</span></div></div>`;
-function leadRows(){const q=UI.leadQ.toLowerCase();const r=S.leads.filter(l=>(!UI.leadSt||l.status===UI.leadSt)&&(!UI.leadSrc||l.source===UI.leadSrc)&&(!q||[l.name,l.mobile,l.place,l.req,l.id].join(' ').toLowerCase().includes(q)));
+  <div class="tfoot">Showing <span id="leadCount">${leadList().length}</span> of ${S.leads.length} lead(s)<span>Tip: tap a row to edit</span></div></div>`;
+function leadList(){const q=(UI.leadQ||'').toLowerCase();return S.leads.filter(l=>(!UI.leadSt||l.status===UI.leadSt)&&(!UI.leadSrc||l.source===UI.leadSrc)&&(!q||[l.name,l.mobile,l.place,l.req,l.id].join(' ').toLowerCase().includes(q)))}
+function leadSync(){document.querySelectorAll('.leadbox').forEach(b=>b.classList.toggle('on',b.dataset.st===(UI.leadSt||'')));const c=document.getElementById('leadCount');if(c)c.textContent=leadList().length}
+function leadRows(){const r=leadList();setTimeout(leadSync);
   return r.map(l=>`<tr class="click" onclick="newLead('${l.id}')"><td><div class="who">${av(l.name)}<div><b>${esc(title(l.name))}</b><small>${esc(l.mobile)}</small></div></div></td><td class="code">${l.id}</td><td>${esc(l.place)}</td><td>${esc(l.req||'—')}</td><td><span class="pill p-gray">${l.source}</span></td><td>${pill(l.status)}</td><td>${fmtD(l.date)}</td>
    <td class="right" onclick="event.stopPropagation()">${['Open','Contacted'].includes(l.status)?`<button class="btn sm pri" onclick="openQuoteForm({lead:'${l.id}'})">${ic('file-plus')}Make Quotation</button>`:''}</td></tr>`).join('')||emptyRow(8,'No leads match. Try clearing the search.','search-x')}
 function newLead(id){const l=S.leads.find(x=>x.id===id)||{};const nid=id||'WF-LEAD-'+pad(S.seq.lead,6);
